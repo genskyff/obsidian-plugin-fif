@@ -1,0 +1,17 @@
+# Local
+.DS_Store
+*.local
+*.local.*
+*.log
+*.log.*
+
+# Dist
+node_modules
+.pnpm-store
+/dist
+
+# Profile
+.rspack-profile-*/
+
+# IDE
+.idea

@@ -1,0 +1,207 @@
+/*
+ * Obsidian injects this stylesheet into the whole app, so only prefixed utilities are generated:
+ * no preflight, and no cascade layer, which would lose to every unlayered rule of Obsidian.
+ * Utilities that rely on registered `--tw-*` properties (borders, shadows, transforms, font
+ * weights) would also emit a rule for every element of the app; use plain CSS below instead.
+ */
+@import 'tailwindcss/theme.css' prefix(fif);
+@import 'tailwindcss/utilities.css' prefix(fif) source('.');
+
+@theme {
+  /* The 4px grid of Obsidian, independent of the root font size */
+  --spacing: 4px;
+}
+
+/* The panel scrolls its result list, not the whole view */
+.view-content.fif-view {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* A text field that holds its option toggles, styled like the inputs of Obsidian */
+.fif-field {
+  display: flex;
+  align-items: flex-start;
+  background: var(--background-modifier-form-field);
+  border: var(--input-border-width) solid var(--background-modifier-border);
+  border-radius: var(--input-radius);
+}
+
+.fif-field:focus-within {
+  border-color: var(--background-modifier-border-focus);
+  box-shadow: 0 0 0 var(--input-border-width-focus) var(--background-modifier-border-focus);
+}
+
+.fif-field :is(textarea, input[type='text']),
+.fif-field :is(textarea, input[type='text']):is(:active, :focus, :focus-visible) {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: var(--size-4-1) var(--size-4-2);
+  overflow: hidden;
+  white-space: pre;
+  resize: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.fif-field-actions {
+  display: flex;
+  padding: var(--size-2-1);
+}
+
+.fif-field-actions .clickable-icon {
+  padding: var(--size-2-1);
+}
+
+/* Shows or hides the replace field, and is as tall as the fields beside it */
+.fif-view .fif-replace-toggle {
+  align-self: stretch;
+  padding: 0 var(--size-2-1);
+}
+
+.fif-view .clickable-icon:disabled {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.fif-message {
+  padding: var(--size-4-2) var(--size-4-3);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.fif-results {
+  position: relative;
+  flex: 1 1 0;
+  padding: 0 var(--size-4-2);
+  overflow: hidden auto;
+  outline: none;
+}
+
+/* Every row has the same height: the list only renders the rows in view */
+.fif-results .fif-row {
+  gap: var(--size-4-1);
+  align-items: center;
+  height: var(--fif-row-height);
+  padding: 0 var(--size-4-2);
+  /* Each row sits one step further in than the row it is under */
+  padding-inline-start: calc(var(--size-4-2) + var(--fif-depth, 0) * var(--size-4-4));
+  margin: 0;
+  white-space: pre;
+}
+
+/* Measures the natural height of a row */
+.fif-results .fif-row-probe {
+  position: absolute;
+  height: auto;
+  padding-block: var(--size-2-2);
+  visibility: hidden;
+}
+
+.fif-results .fif-match-row {
+  font-size: var(--font-ui-smaller);
+}
+
+.fif-collapse-icon.is-collapsed .svg-icon {
+  transform: rotate(-90deg);
+}
+
+/* Tells a folder from a note of the same name, which is shown without its extension */
+.fif-results .fif-folder-icon {
+  flex-shrink: 0;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  color: var(--text-faint);
+}
+
+.fif-file-name,
+.fif-file-folder,
+.fif-match-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fif-file-folder {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-faint);
+}
+
+.fif-match-text {
+  flex: 1;
+  min-width: 0;
+  tab-size: 2;
+}
+
+.fif-line-number {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+
+/* Shown for the row under the pointer and for the selected one */
+.fif-row-actions {
+  display: none;
+  flex-shrink: 0;
+}
+
+.fif-row:is(:hover, .is-active) .fif-row-actions {
+  display: flex;
+}
+
+/* They take the place of the count or the line number, at the same place in every row */
+.fif-row:is(:hover, .is-active) :is(.tree-item-flair-outer, .fif-line-number) {
+  display: none;
+}
+
+.fif-row-actions .clickable-icon {
+  padding: var(--size-2-1);
+}
+
+.fif-match-text .fif-replaced {
+  text-decoration: line-through;
+  background-color: rgba(var(--color-red-rgb), 0.2);
+}
+
+.fif-replacement {
+  background-color: rgba(var(--color-green-rgb), 0.2);
+}
+
+/*
+ * In the desktop app the icon in the ribbon opens the view, which then needs no tab of its own
+ * among those of the sidebar. The mobile app has no such icon, and lists the view in its sidebar.
+ */
+body:not(.is-mobile) .mod-sidedock .workspace-tab-header[data-type='fif-search'] {
+  display: none;
+}
+
+/*
+ * On mobile the buttons are larger, for a finger: at least the touch size of Obsidian that still
+ * leaves a field room for its text, and the list room for its rows. No row is shorter than its
+ * buttons.
+ */
+.is-mobile .fif-field {
+  align-items: center;
+}
+
+.is-mobile :is(.fif-field-actions, .fif-row-actions) .clickable-icon,
+.is-mobile .fif-view .fif-details-toggle {
+  min-width: var(--touch-size-xs, 30px);
+  min-height: var(--touch-size-xs, 30px);
+}
+
+.is-mobile .fif-view .fif-details-toggle {
+  padding: var(--size-2-1);
+}
+
+.is-mobile .fif-view .fif-replace-toggle {
+  min-width: var(--touch-size-xs, 30px);
+}
+
+.is-mobile .fif-results .fif-row-probe {
+  min-height: var(--touch-size-xs, 30px);
+}

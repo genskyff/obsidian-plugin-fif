@@ -1,0 +1,10 @@
+{
+  "id": "fif",
+  "name": "Find in Files",
+  "version": "0.1.0",
+  "minAppVersion": "1.13.0",
+  "description": "Search and replace across every file in your vault from a sidebar, with match case, whole word, regular expression and file filter options.",
+  "author": "Binwalker",
+  "authorUrl": "https://github.com/genskyff",
+  "isDesktopOnly": false
+}
