@@ -161,6 +161,14 @@ describe('preview', () => {
     expect(preview.before).toBe(`…${'あ'.repeat(13)}`);
   });
 
+  test('never cuts a character in two where it stops short', () => {
+    const long = search(`${'a'.repeat(249)}🙂 tail`, { pattern: 'a+🙂', isRegex: true })[0]!;
+    expect(long.preview.inside).toBe('a'.repeat(249));
+
+    const lead = search(`x${'a'.repeat(248)}🙂`, { pattern: 'x' })[0]!;
+    expect(lead.preview.after).toBe('a'.repeat(248));
+  });
+
   test('shows only the first line of a multi-line match', () => {
     expect(search('say a\nb now', { pattern: 'a\nb' })[0]?.preview).toEqual({
       before: 'say ',

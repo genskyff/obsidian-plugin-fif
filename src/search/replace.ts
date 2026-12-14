@@ -38,7 +38,8 @@ const expand = (template: string, { text, captures = [text], groups }: Captured)
       if (close === -1) {
         result += char;
       } else {
-        result += groups[template.slice(i + 2, close)] ?? '';
+        const name = template.slice(i + 2, close);
+        result += (Object.hasOwn(groups, name) && groups[name]) || '';
         i = close;
       }
     } else if (next >= '0' && next <= '9') {
@@ -61,6 +62,9 @@ const expand = (template: string, { text, captures = [text], groups }: Captured)
 
 const hasCase = (text: string) => text.toLowerCase() !== text.toUpperCase();
 
+/** The first character of a text that is not empty: two code units for a surrogate pair */
+const initialOf = (text: string) => String.fromCodePoint(text.codePointAt(0)!);
+
 const applyCase = (model: string, text: string) => {
   if (!hasCase(model) || text === '') {
     return text;
@@ -72,12 +76,15 @@ const applyCase = (model: string, text: string) => {
     return text.toLowerCase();
   }
 
-  const first = model[0]!;
+  const first = initialOf(model);
   if (!hasCase(first)) {
     return text;
   }
-  const initial = first === first.toUpperCase() ? text[0]!.toUpperCase() : text[0]!.toLowerCase();
-  return initial + text.slice(1);
+  const initial = initialOf(text);
+  return (
+    (first === first.toUpperCase() ? initial.toUpperCase() : initial.toLowerCase()) +
+    text.slice(initial.length)
+  );
 };
 
 /** Gives `text` the capitalization of `model`: all caps, all lower case or a capital initial */
@@ -124,13 +131,25 @@ export interface ReplacementPlan {
 const position = ({ line, col }: Match) => `${line}:${col}`;
 
 // An editor holds a file with other line endings than the disk does
-const sameText = (a: string, b: string) =>
-  a === b || a.replaceAll('\r\n', '\n') === b.replaceAll('\r\n', '\n');
+const sameText = (a: string | undefined, b: string | undefined) =>
+  a === b || a?.replaceAll('\r\n', '\n') === b?.replaceAll('\r\n', '\n');
+
+/**
+ * Whether `match` is the one found `earlier`, going by the text of its line and by its captures.
+ * Another occurrence of the same text can sit at the line and column that the earlier one had.
+ */
+const isSame = (match: Match, earlier: Match) => {
+  const captures = earlier.captures ?? [earlier.text];
+  return (
+    match.lineHash === earlier.lineHash &&
+    (match.captures ?? [match.text]).every((capture, index) => sameText(capture, captures[index]))
+  );
+};
 
 /**
  * Finds matches found earlier in the current `content` of their file. The content is searched
- * again, so that no stale offset is trusted. A match that is no longer one at its line and column
- * comes back as `null`: the file changed since the search.
+ * again, so that no stale offset is trusted. A match comes back as `null` unless the same one is
+ * still at its line and column: the file changed since the search.
  */
 export const relocate = (content: string, query: CompiledQuery, matches: Match[]) => {
   if (matches.length === 0) {
@@ -140,7 +159,7 @@ export const relocate = (content: string, query: CompiledQuery, matches: Match[]
 
   return matches.map((match) => {
     const found = current.get(position(match));
-    return found && sameText(found.text, match.text) ? found : null;
+    return found && isSame(found, match) ? found : null;
   });
 };
 

@@ -13,6 +13,8 @@ export interface Match {
   /** Zero-based line of the match start, and the offset of the match within that line */
   line: number;
   col: number;
+  /** A number for the text of that line: a match found again on another text is not the same one */
+  lineHash: number;
   text: string;
   /** The whole match followed by its capture groups, kept only when the expression has groups */
   captures?: (string | undefined)[];
@@ -81,6 +83,21 @@ const isWholeWord = (text: string, start: number, end: number) => {
  */
 const own = (text: string) => text.split('').join('');
 
+/** A number that tells a text from another one, but for a coincidence too unlikely to count */
+const hashOf = (text: string) => {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) {
+    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
+  }
+  return hash;
+};
+
+/** `index`, or one less where it would cut a surrogate pair in two */
+const beforePair = (text: string, index: number) =>
+  isLowSurrogate(text.charCodeAt(index)) && isHighSurrogate(text.charCodeAt(index - 1))
+    ? index - 1
+    : index;
+
 const buildPreview = (line: string, start: number, end: number): Preview => {
   let before = line.slice(0, start).trimStart();
   let cut = before.length;
@@ -101,8 +118,11 @@ const buildPreview = (line: string, start: number, end: number): Preview => {
     before = `…${before.slice(cut).trimStart()}`;
   }
 
-  const inside = line.slice(start, Math.min(end, start + PREVIEW_TOTAL));
-  const afterEnd = end + Math.max(PREVIEW_TOTAL - before.length - inside.length, 0);
+  const inside = line.slice(start, beforePair(line, Math.min(end, start + PREVIEW_TOTAL)));
+  const afterEnd = beforePair(
+    line,
+    end + Math.max(PREVIEW_TOTAL - before.length - inside.length, 0),
+  );
   return { before: own(before), inside: own(inside), after: own(line.slice(end, afterEnd)) };
 };
 
@@ -113,6 +133,9 @@ const buildPreview = (line: string, start: number, end: number): Preview => {
 export const findMatches = (content: string, query: CompiledQuery, limit = Infinity): Match[] => {
   const { regex, wholeWord, byLine } = query;
   const matches: Match[] = [];
+  // The offset of the line that `lineHash` is of: the matches of a line share its hash
+  let hashedLine = -1;
+  let lineHash = 0;
 
   // Scans one piece of the content: a single line, or everything at once.
   // `locate` returns the line that holds a match start, in offsets of that piece.
@@ -138,12 +161,17 @@ export const findMatches = (content: string, query: CompiledQuery, limit = Infin
       const hasCarriageReturn = span.end > span.start && text.charCodeAt(span.end - 1) === 13;
       const lineText = text.slice(span.start, hasCarriageReturn ? span.end - 1 : span.end);
       const col = start - span.start;
+      if (offset + span.start !== hashedLine) {
+        hashedLine = offset + span.start;
+        lineHash = hashOf(lineText);
+      }
 
       matches.push({
         start: offset + start,
         end: offset + end,
         line: span.line,
         col,
+        lineHash,
         text: own(result[0]),
         ...(result.length > 1 && {
           captures: result.map((capture) => (capture === undefined ? undefined : own(capture))),

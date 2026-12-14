@@ -48,12 +48,22 @@ describe('buildReplacement', () => {
     expect(replace('b', '(a)?b', '[$1]', { isRegex: true })).toEqual(['[]']);
   });
 
+  test('uses an empty string for a name that no group of the expression has', () => {
+    expect(
+      replace('foo', '(?<word>foo)', '[$<word>|$<other>|$<constructor>]', { isRegex: true }),
+    ).toEqual(['[foo||]']);
+  });
+
   test('preserves the capitalization of each match', () => {
     expect(replace('user User USER', 'user', 'account', { preserveCase: true })).toEqual([
       'account',
       'Account',
       'ACCOUNT',
     ]);
+  });
+
+  test('preserves the case of a first letter that takes two code units', () => {
+    expect(replace('𐐀oo', '𐐀oo', 'bar', { preserveCase: true })).toEqual(['Bar']);
   });
 
   test('preserves case word by word across hyphens or underscores', () => {
@@ -105,6 +115,26 @@ describe('planReplacement', () => {
     expect(planReplacement('keep ald', query, [match!], options)).toBeNull();
     expect(planReplacement('a line above\nkeep old', query, [match!], options)).toBeNull();
     expect(planReplacement('keep OLD', compile('old'), [match!], options)).toBeNull();
+  });
+
+  test('refuses when another occurrence took the place of the chosen one', () => {
+    const query = compile('old');
+    const [, second] = findMatches('old A\nold B', query);
+
+    expect(planReplacement('old X\nold A\nold B', query, [second!], options)).toBeNull();
+  });
+
+  test('refuses when a capture from another line is no longer the one found', () => {
+    const query = compile('a(?=\\n(.))', true);
+    const [match] = findMatches('a\nb', query);
+
+    expect(
+      planReplacement('a\nc', query, [match!], {
+        replacement: '$1',
+        isRegex: true,
+        preserveCase: false,
+      }),
+    ).toBeNull();
   });
 
   test('accepts a match across lines whose line endings changed', () => {
