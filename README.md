@@ -13,14 +13,15 @@ type: parts of words, punctuation, phrases across lines, and Japanese or Chinese
 - Files to include and to exclude as glob patterns, with `.gitignore` and `.ignore` respected
 - Search only in the open files, or only in the files with uncommitted changes
 - Replace with a preview, capture groups (`$1`, `$<name>`) and preserve case
-- Every text file is searched, [hidden files](#hidden-files) included
+- Every text file up to 10 MB is searched, [hidden files](#hidden-files) included
 
 ## Usage
 
-Open the view from the ribbon, or with the **Open search** command, which takes the selected text.
-In the mobile app, the view is in the list of views of the left sidebar. The other commands are
-**Open search and replace**, **Go to next result** and **Go to previous result**; no command has a
-hotkey by default. **Find in folder**, in the menu of a folder, searches only inside it.
+Open the view from the ribbon, or with the **Open search** command, which takes the text selected
+on a line. In the mobile app, the view is in the list of views of the left sidebar. The other
+commands are **Open search and replace**, **Go to next result** and **Go to previous result**; no
+command has a hotkey by default. **Find in folder**, in the menu of a folder, searches only inside
+it.
 
 - `Enter` searches at once, `Shift+Enter` adds a line, `↑` and `↓` bring back earlier searches
 - Case is ignored until the search text contains a capital letter
@@ -79,7 +80,7 @@ what it turns into, and every row has a button that replaces its matches.
 
 - A note open in an editor is changed through it, so undo brings it back. Any other file, hidden
   ones included, is rewritten on disk, with no undo
-- A file that changed since the search in a way that moved or altered a match is skipped
+- A file that changed since the search in a way that moved a match or changed its line is skipped
 - **Replace all** asks first, and so does replacing the results of a folder
 
 ## Settings
