@@ -1,7 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 
 import { type FileMatches, searchFiles, type SearchSource } from '@/search/engine';
-import { isHidden } from '@/search/files';
+import { isHidden, looksBinary } from '@/search/files';
 import { findMatches, type Match } from '@/search/matcher';
 import { type CompiledQuery, compileQuery } from '@/search/query';
 import { planReplacement, relocate, type ReplacementPlan, shiftOffset } from '@/search/replace';
@@ -59,7 +59,9 @@ export interface Question {
 }
 
 export interface SearchHost extends SearchSource {
-  /** The files that are open in a tab */
+  /** Lists the files anew the next time, in case it kept what it found a moment ago */
+  forgetFiles: () => void;
+  /** The files that are open in a tab, none of them hidden */
   openFiles: () => string[];
   /** Checks whether Git is installed and the vault is in one of its repositories */
   findRepository: () => Promise<boolean>;
@@ -96,6 +98,8 @@ export interface SearchState extends SearchOptions {
   /** The query that found `files`, which is not the one in the search field while it is edited */
   searched: CompiledQuery | null;
   limitHit: boolean;
+  /** How many files the search could not read */
+  unread: number;
   replacing: boolean;
   collapsed: ReadonlySet<string>;
   selected: Selection | null;
@@ -161,12 +165,15 @@ export const DEFAULT_OPTIONS: SearchOptions = {
 };
 
 const SEARCH_DELAY = 300;
+// How long a text has to stay before it counts as searched for, when no key asked for the search
+const HISTORY_DELAY = 2000;
 const HISTORY_SIZE = 50;
 
 const NO_RESULTS = {
   files: [],
   searched: null,
   limitHit: false,
+  unread: 0,
   selected: null,
 } satisfies Partial<SearchState>;
 
@@ -175,7 +182,7 @@ const nextGeneration = ({ generation }: SearchState) => ({ generation: generatio
 // Git names a file in composed form, whichever form its name has on disk
 const compose = (path: string) => path.normalize('NFC');
 
-const countMatches = (files: FileMatches[]) =>
+export const countMatches = (files: FileMatches[]) =>
   files.reduce((count, file) => count + file.matches.length, 0);
 
 /** The selection, moved to the last match of its file when its own row is gone */
@@ -206,6 +213,7 @@ const nameRows = (matches: Match[]) => {
 export const createSearchStore = (host: SearchHost, settings: Settings, history: string[]) => {
   let running: AbortController | null = null;
   let timer: number | undefined;
+  let remembering: number | undefined;
   // What the last search looked for; the fields may have been edited since
   let criteria: SearchCriteria | null = null;
   // The matches that the user took out of the list, by file
@@ -245,12 +253,14 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
     { include, exclude, onlyOpen, onlyChanged, useExcludeRules }: SearchCriteria,
     settings: Settings,
   ): Promise<Scope> => {
-    const limits: Set<string>[] = [];
+    const limits: ((path: string) => boolean)[] = [];
     if (onlyOpen) {
-      limits.push(new Set(host.openFiles().map(compose)));
+      const open = new Set(host.openFiles());
+      limits.push((path) => open.has(path));
     }
     if (onlyChanged) {
-      limits.push(new Set((await host.changedFiles()).map(compose)));
+      const changed = new Set((await host.changedFiles()).map(compose));
+      limits.push((path) => changed.has(compose(path)));
     }
     const scope = compileScope({
       include,
@@ -266,11 +276,9 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
     });
 
     return {
-      walks: scope.walks,
-      covers: (path) => {
-        const name = compose(path);
-        return limits.every((limit) => limit.has(name)) && scope.covers(path);
-      },
+      // No open file is hidden, so there is nothing to walk for
+      walks: onlyOpen ? () => false : scope.walks,
+      covers: (path) => limits.every((limit) => limit(path)) && scope.covers(path),
     };
   };
 
@@ -280,7 +288,8 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
   };
 
   return createStore<SearchState>((set, get) => {
-    const run = async (keepList: boolean) => {
+    const run = async (cause: 'now' | 'typing' | 'refresh') => {
+      const keepList = cause === 'refresh';
       running?.abort();
       running = null;
 
@@ -308,10 +317,24 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
           useExcludeRules,
         };
         dismissed.clear();
+        window.clearTimeout(remembering);
         if (pattern !== '') {
-          set(({ history }) => ({
-            history: [...history.filter((past) => past !== pattern), pattern].slice(-HISTORY_SIZE),
-          }));
+          const remember = () =>
+            set(({ history }) => ({
+              history: [...history.filter((past) => past !== pattern), pattern].slice(
+                -HISTORY_SIZE,
+              ),
+            }));
+          // A search made while typing may be for the beginning of a longer text
+          if (cause === 'typing') {
+            remembering = window.setTimeout(remember, HISTORY_DELAY);
+          } else {
+            remember();
+          }
+        }
+        // Asked for by hand, a search must not miss a file that was made a moment ago
+        if (cause === 'now') {
+          host.forgetFiles();
         }
       }
       if (!criteria) {
@@ -363,7 +386,7 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
 
       // The previous results stay on screen until the first new ones arrive
       const found: FileMatches[] = [];
-      const { limitHit } = await searchFiles(
+      const { limitHit, unread } = await searchFiles(
         host,
         { query, scope, maxResults },
         signal,
@@ -379,6 +402,7 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
             searched: query,
             ...(isFirst && {
               limitHit: false,
+              unread: 0,
               selected: null,
               collapsed: new Set<string>(),
               ...nextGeneration(state),
@@ -396,26 +420,9 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
         files,
         searched: query,
         limitHit,
+        unread,
         selected: keepSelection(files, get().selected),
       });
-    };
-
-    /** Lists a file again from the content that a replacement left it with */
-    const relist = (path: string, query: CompiledQuery, content: string, hiddenAt: number[]) => {
-      const starts = new Set(hiddenAt);
-      const matches = findMatches(content, query);
-      const hidden = matches.filter(({ start }) => starts.has(start));
-      if (hidden.length > 0) {
-        dismissed.set(path, hidden);
-      } else {
-        dismissed.delete(path);
-      }
-
-      const shown = matches.filter(({ start }) => !starts.has(start));
-      const files = get().files.flatMap((file) =>
-        file.path !== path ? [file] : shown.length > 0 ? [{ path, matches: shown }] : [],
-      );
-      set({ files, selected: keepSelection(files, get().selected) });
     };
 
     const checkRepository = () =>
@@ -454,12 +461,21 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
       search: (when) => {
         if (when === 'now') {
           cancelTimer();
-          void run(false);
+          void run('now');
         } else if (!get().settings.searchOnEnter) {
           cancelTimer();
+          const { pattern, include, exclude } = get();
           timer = window.setTimeout(() => {
             timer = undefined;
-            void run(false);
+            const typed = get();
+            // A text that changed since without asking for a search is still being composed
+            if (
+              typed.pattern === pattern &&
+              typed.include === include &&
+              typed.exclude === exclude
+            ) {
+              void run('typing');
+            }
           }, SEARCH_DELAY);
         }
       },
@@ -471,12 +487,13 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
         // A search that is about to start brings the list up to date anyway, and so does the
         // refresh at the end of a replacement
         if (timer === undefined && status !== 'idle' && !replacing) {
-          void run(true);
+          void run('refresh');
         }
       },
 
       clear: () => {
         cancelTimer();
+        window.clearTimeout(remembering);
         running?.abort();
         running = null;
         criteria = null;
@@ -563,7 +580,11 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
       },
 
       dismiss: ({ path, index }) => {
-        const { files, selected } = get();
+        const { files, selected, replacing } = get();
+        // What a replacement takes was settled when it started
+        if (replacing) {
+          return;
+        }
         const next = files.flatMap((file) => {
           if (!isUnder(file.path, path)) {
             return [file];
@@ -609,7 +630,7 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
               replacement === '' ? `Delete ${scope}?` : `Replace ${scope} with "${replacement}"?`,
               'Only the files that are open in an editor can be restored with undo.',
               ...(state.limitHit
-                ? ['The search stopped at its limit, so more occurrences remain.']
+                ? ['The search stopped at its limit, so more occurrences may remain.']
                 : []),
             ].join(' '),
             action: 'Replace',
@@ -620,6 +641,12 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
         }
 
         const options = { replacement, isRegex: query.isRegex, preserveCase };
+        // What the rewritten files still hold, to list once the replacement is over
+        const relisted = new Map<string, Match[]>();
+        const rewritten = new Set(targets.map(({ path }) => path));
+        let quota =
+          state.settings.maxResults -
+          countMatches(files.filter(({ path }) => !rewritten.has(path)));
         let count = 0;
         let changed = 0;
         let skipped = 0;
@@ -630,7 +657,10 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
             const hidden = dismissed.get(path) ?? [];
             let hiddenAt: number[] = [];
             const plan = await host.rewrite(path, (content) => {
-              const plan = planReplacement(content, query, matches, options);
+              // A search leaves binary files alone, and so does this when a file turned into one
+              const plan = looksBinary(content)
+                ? null
+                : planReplacement(content, query, matches, options);
               if (plan) {
                 hiddenAt = relocate(content, query, hidden).flatMap((match) =>
                   match ? [shiftOffset(plan.edits, match.start)] : [],
@@ -646,11 +676,30 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
             changed++;
             // A search started meanwhile has its own list
             if (get().generation === generation) {
-              relist(path, query, plan.content, hiddenAt);
+              const left = findMatches(plan.content, query, quota);
+              quota -= left.length;
+              const starts = new Set(hiddenAt);
+              const stillHidden = left.filter(({ start }) => starts.has(start));
+              if (stillHidden.length > 0) {
+                dismissed.set(path, stillHidden);
+              } else {
+                dismissed.delete(path);
+              }
+              relisted.set(
+                path,
+                left.filter(({ start }) => !starts.has(start)),
+              );
             }
           }
         } catch (error) {
           failure = error;
+        }
+        if (get().generation === generation) {
+          const listed = get().files.flatMap((file) => {
+            const matches = relisted.get(file.path);
+            return !matches ? [file] : matches.length > 0 ? [{ path: file.path, matches }] : [];
+          });
+          set({ files: listed, selected: keepSelection(listed, get().selected) });
         }
         set({ replacing: false });
 

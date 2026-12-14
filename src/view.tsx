@@ -95,6 +95,9 @@ export class SearchView extends ItemView {
             .map(({ path, extension, stat }) => ({ path, extension, size: stat.size })),
           ...(await this.listHiddenFiles(walks)),
         ],
+        forgetFiles: () => {
+          this.listedAt = 0;
+        },
         read: (path) => {
           const file = vault.getFileByPath(path);
           return file ? vault.cachedRead(file) : vault.adapter.read(path);

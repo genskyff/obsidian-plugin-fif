@@ -48,8 +48,12 @@ const scrollToRow = (list: HTMLElement, index: number, rowHeight: number) => {
 const isOnAction = (event: MouseEvent) =>
   (event.target as Element).closest('.fif-row-actions') !== null;
 
-/** The replacement as one line of a row */
-const flatten = (text: string) => text.slice(0, 250).replace(/\r?\n/g, '↵');
+/** The replacement as one line of a row, cut short on a whole character */
+const flatten = (text: string) =>
+  text
+    .slice(0, 250)
+    .replace(/[\ud800-\udbff]$/, '')
+    .replace(/\r?\n/g, '↵');
 
 interface RowActions {
   /** Names the replace button; `null` while nothing is to be replaced */

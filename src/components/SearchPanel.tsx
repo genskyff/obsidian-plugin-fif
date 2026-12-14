@@ -12,11 +12,11 @@ import {
   RefreshCw,
   Settings,
 } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useRef } from 'react';
 
 import { buildRows } from '@/search/tree';
 import { useSearch } from '@/stores/context';
-import type { SearchOptions } from '@/stores/search';
+import { countMatches, type SearchOptions } from '@/stores/search';
 import { plural } from '@/utils/text';
 
 import IconButton from './IconButton';
@@ -80,6 +80,7 @@ const FilterField: FC<{ option: 'include' | 'exclude'; label: string; actions: R
   const value = useSearch((state) => state[option]);
   const setOptions = useSearch((state) => state.setOptions);
   const search = useSearch((state) => state.search);
+  const composing = useRef(false);
 
   return (
     <div className="fif:flex fif:flex-col fif:gap-1">
@@ -93,6 +94,15 @@ const FilterField: FC<{ option: 'include' | 'exclude'; label: string; actions: R
           spellCheck={false}
           onChange={({ target: { value } }) => {
             setOptions(option === 'include' ? { include: value } : { exclude: value });
+            if (!composing.current) {
+              search('typing');
+            }
+          }}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
             search('typing');
           }}
           onKeyDown={(event) => {
@@ -165,10 +175,9 @@ const Summary: FC = () => {
   const status = useSearch((state) => state.status);
   const error = useSearch((state) => state.error);
   const fileCount = useSearch((state) => state.files.length);
-  const matchCount = useSearch((state) =>
-    state.files.reduce((count, file) => count + file.matches.length, 0),
-  );
+  const matchCount = useSearch((state) => countMatches(state.files));
   const limitHit = useSearch((state) => state.limitHit);
+  const unread = useSearch((state) => state.unread);
   const replacing = useSearch((state) => state.replacing);
   const onlyOpen = useSearch((state) => state.onlyOpen);
   const onlyChanged = useSearch((state) => state.onlyChanged);
@@ -182,6 +191,7 @@ const Summary: FC = () => {
   if (status === 'idle') {
     return null;
   }
+  const unreadNote = unread > 0 ? ` ${plural(unread, 'file')} could not be read.` : '';
   if (fileCount === 0) {
     // Names the toggles that narrow the search, which are out of sight while the details are
     const scope = [onlyOpen && 'open', onlyChanged && 'changed'].filter(Boolean).join(' and ');
@@ -189,7 +199,7 @@ const Summary: FC = () => {
       <div className="fif-message">
         {status === 'searching'
           ? 'Searching…'
-          : `No results found${scope && ` in the ${scope} files`}`}
+          : `No results found${scope && ` in the ${scope} files`}${unreadNote && `.${unreadNote}`}`}
       </div>
     );
   }
@@ -198,6 +208,7 @@ const Summary: FC = () => {
       {limitHit && 'The first '}
       {plural(matchCount, 'result')} in {plural(fileCount, 'file')}
       {limitHit && '. Narrow your search to see the rest.'}
+      {unreadNote && `${limitHit ? '' : '.'}${unreadNote}`}
     </div>
   );
 };

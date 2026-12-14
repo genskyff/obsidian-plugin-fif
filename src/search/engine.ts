@@ -26,9 +26,12 @@ const SLICE_MS = 12;
 
 const nextTask = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 
+const ABORTED = { limitHit: false, unread: 0 };
+
 /**
  * Searches the files of `source` in path order and reports the files with matches in batches.
- * Resolves with `limitHit` set when the search stopped at `maxResults`.
+ * Resolves with `limitHit` set when the search stopped at `maxResults`, and with the number of
+ * files that it could not read.
  * After `signal` is aborted nothing more is reported.
  */
 export const searchFiles = async (
@@ -39,13 +42,14 @@ export const searchFiles = async (
 ) => {
   const listed = await source.listFiles(scope.walks);
   if (signal.aborted) {
-    return { limitHit: false };
+    return ABORTED;
   }
   const files = listed
     .filter((file) => isSearchable(file) && scope.covers(file.path))
     .sort((a, b) => comparePaths(a.path, b.path));
 
   let remaining = maxResults;
+  let unread = 0;
   let batch: FileMatches[] = [];
   let sliceStart = performance.now();
 
@@ -57,18 +61,18 @@ export const searchFiles = async (
   };
 
   for (const { path } of files) {
-    let content: string;
+    let content: string | null = null;
     try {
       content = await source.read(path);
     } catch {
       // The file was deleted or became unreadable after it was listed
-      continue;
+      unread++;
     }
     if (signal.aborted) {
-      return { limitHit: false };
+      return ABORTED;
     }
 
-    if (!looksBinary(content)) {
+    if (content !== null && !looksBinary(content)) {
       const matches = findMatches(content, query, remaining);
       if (matches.length > 0) {
         batch.push({ path, matches });
@@ -83,12 +87,12 @@ export const searchFiles = async (
       flush();
       await nextTask();
       if (signal.aborted) {
-        return { limitHit: false };
+        return ABORTED;
       }
       sliceStart = performance.now();
     }
   }
 
   flush();
-  return { limitHit: remaining === 0 };
+  return { limitHit: remaining === 0, unread };
 };
