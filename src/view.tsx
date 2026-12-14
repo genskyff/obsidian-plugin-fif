@@ -18,6 +18,7 @@ import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import SearchPanel from '@/components/SearchPanel';
+import { t } from '@/i18n';
 import { extensionOf, type FileInfo, isHidden } from '@/search/files';
 import { listChangedFiles } from '@/search/git';
 import { compileIgnoreFiles } from '@/search/ignore';
@@ -143,7 +144,7 @@ export class SearchView extends ItemView {
   }
 
   override getDisplayText() {
-    return 'Find in files';
+    return t.title;
   }
 
   override getIcon() {
@@ -301,7 +302,7 @@ export class SearchView extends ItemView {
   private async changedFiles() {
     // Where there was no Git to ask, asking again could bring up that dialog
     if (!(await this.hasRepository)) {
-      throw new Error('Git is not installed, or the vault is not in a Git repository.');
+      throw new Error(t.noRepository);
     }
     return listChangedFiles((args) => this.run('git', args));
   }
@@ -402,7 +403,7 @@ export class SearchView extends ItemView {
         if (app.openWithDefaultApp) {
           app.openWithDefaultApp(path);
         } else {
-          new Notice('This version of Obsidian cannot open hidden files.');
+          new Notice(t.cannotOpenHidden);
         }
       }
       return;
@@ -494,7 +495,7 @@ export class SearchView extends ItemView {
           confirmed = true;
           modal.close();
         });
-      new ButtonComponent(buttons).setButtonText('Cancel').onClick(() => modal.close());
+      new ButtonComponent(buttons).setButtonText(t.cancel).onClick(() => modal.close());
 
       modal.onClose = () => resolve(confirmed);
       modal.open();

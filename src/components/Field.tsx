@@ -1,5 +1,7 @@
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 
+import { t } from '@/i18n';
+
 const MAX_ROWS = 6;
 
 interface Props {
@@ -66,7 +68,7 @@ const Field: FC<Props> = ({
         ref={inputRef}
         rows={Math.min(value.split('\n').length, MAX_ROWS)}
         value={value}
-        placeholder={focused && history.length > 0 ? `${label} (⇅ for history)` : label}
+        placeholder={focused && history.length > 0 ? t.withHistory(label) : label}
         aria-label={label}
         spellCheck={false}
         onFocus={() => setFocused(true)}

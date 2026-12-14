@@ -1,5 +1,6 @@
 import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
 
+import { t } from './i18n';
 import type FindInFilesPlugin from './main';
 import { DEFAULT_SETTINGS, isValidMaxResults, type Settings } from './settings';
 
@@ -12,35 +13,27 @@ export class FindInFilesSettingTab extends PluginSettingTab {
   }
 
   override getSettingDefinitions(): SettingDefinitionItem<keyof Settings>[] {
+    const {
+      searchOnEnter,
+      alwaysIgnoreCase,
+      hideLineNumbers,
+      followObsidian,
+      exclude,
+      maxResults,
+    } = t.settings;
     return [
+      { ...searchOnEnter, control: { type: 'toggle', key: 'searchOnEnter' } },
+      { ...alwaysIgnoreCase, control: { type: 'toggle', key: 'alwaysIgnoreCase' } },
+      { ...hideLineNumbers, control: { type: 'toggle', key: 'hideLineNumbers' } },
+      { ...followObsidian, control: { type: 'toggle', key: 'followObsidian' } },
       {
-        name: 'Search on Enter only',
-        desc: 'Search when you press Enter, not as you type.',
-        control: { type: 'toggle', key: 'searchOnEnter' },
+        name: exclude.name,
+        desc: exclude.desc,
+        control: { type: 'text', key: 'exclude', placeholder: exclude.placeholder },
       },
       {
-        name: 'Always ignore case',
-        desc: 'Ignore case even when the search text has capital letters.',
-        control: { type: 'toggle', key: 'alwaysIgnoreCase' },
-      },
-      {
-        name: 'Hide line numbers',
-        desc: 'Hide the line number of each result.',
-        control: { type: 'toggle', key: 'hideLineNumbers' },
-      },
-      {
-        name: "Follow Obsidian's file settings",
-        desc: "Also leave out what Obsidian's search leaves out, such as hidden files.",
-        control: { type: 'toggle', key: 'followObsidian' },
-      },
-      {
-        name: 'Excluded files',
-        desc: 'Patterns to leave out of every search, separated by commas. Start one with ! for an exception.',
-        control: { type: 'text', key: 'exclude', placeholder: 'e.g. *.log, !a.log' },
-      },
-      {
-        name: 'Maximum results',
-        desc: 'Stop a search once it has this many results.',
+        name: maxResults.name,
+        desc: maxResults.desc,
         control: {
           type: 'number',
           key: 'maxResults',
@@ -48,8 +41,7 @@ export class FindInFilesSettingTab extends PluginSettingTab {
           defaultValue: DEFAULT_SETTINGS.maxResults,
           min: 1,
           step: 1,
-          validate: (value) =>
-            isValidMaxResults(value) ? undefined : 'Enter a whole number above zero.',
+          validate: (value) => (isValidMaxResults(value) ? undefined : maxResults.invalid),
         },
       },
     ];

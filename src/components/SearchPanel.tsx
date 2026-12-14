@@ -14,10 +14,10 @@ import {
 } from 'lucide-react';
 import { type FC, type ReactNode, useRef } from 'react';
 
+import { t } from '@/i18n';
 import { buildRows } from '@/search/tree';
 import { useSearch } from '@/stores/context';
 import { countMatches, type SearchOptions } from '@/stores/search';
-import { plural } from '@/utils/text';
 
 import IconButton from './IconButton';
 import ResultList from './ResultList';
@@ -40,7 +40,7 @@ const Toolbar: FC<{ hasResults: boolean; allCollapsed: boolean }> = ({
       <div className="nav-buttons-container">
         <IconButton
           icon={RefreshCw}
-          label="Refresh"
+          label={t.refresh}
           className="nav-action-button"
           onClick={() => {
             checkRepository();
@@ -49,20 +49,20 @@ const Toolbar: FC<{ hasResults: boolean; allCollapsed: boolean }> = ({
         />
         <IconButton
           icon={ListX}
-          label="Clear search results"
+          label={t.clearResults}
           className="nav-action-button"
           onClick={clear}
         />
         <IconButton
           icon={asTree ? List : ListTree}
-          label={asTree ? 'View as list' : 'View as tree'}
+          label={asTree ? t.viewAsList : t.viewAsTree}
           className="nav-action-button"
           onClick={() => setOptions({ asTree: !asTree })}
         />
         {hasResults && (
           <IconButton
             icon={allCollapsed ? ChevronsUpDown : ChevronsDownUp}
-            label={allCollapsed ? 'Expand all' : 'Collapse all'}
+            label={allCollapsed ? t.expandAll : t.collapseAll}
             className="nav-action-button"
             onClick={() => setAllCollapsed(!allCollapsed)}
           />
@@ -89,7 +89,7 @@ const FilterField: FC<{ option: 'include' | 'exclude'; label: string; actions: R
         <input
           type="text"
           value={value}
-          placeholder="e.g. *.md, a/**/*.txt"
+          placeholder={t.patterns}
           aria-label={label}
           spellCheck={false}
           onChange={({ target: { value } }) => {
@@ -134,21 +134,21 @@ const Filters: FC = () => {
     <>
       <FilterField
         option="include"
-        label="files to include"
+        label={t.include}
         actions={
           <>
             {/* Without a repository to ask, the toggle is only there to be turned off */}
             {(canSearchChanged || onlyChanged) && (
               <IconButton
                 icon={FileDiff}
-                label="Search only in changed files"
+                label={t.onlyChanged}
                 active={onlyChanged}
                 onClick={() => toggle({ onlyChanged: !onlyChanged })}
               />
             )}
             <IconButton
               icon={BookOpen}
-              label="Search only in open files"
+              label={t.onlyOpen}
               active={onlyOpen}
               onClick={() => toggle({ onlyOpen: !onlyOpen })}
             />
@@ -157,11 +157,11 @@ const Filters: FC = () => {
       />
       <FilterField
         option="exclude"
-        label="files to exclude"
+        label={t.exclude}
         actions={
           <IconButton
             icon={Settings}
-            label="Use exclude settings and ignore files"
+            label={t.useExcludeRules}
             active={useExcludeRules}
             onClick={() => toggle({ useExcludeRules: !useExcludeRules })}
           />
@@ -183,7 +183,7 @@ const Summary: FC = () => {
   const onlyChanged = useSearch((state) => state.onlyChanged);
 
   if (replacing) {
-    return <div className="fif-message">Replacing…</div>;
+    return <div className="fif-message">{t.replacing}</div>;
   }
   if (error !== null) {
     return <div className="fif-message fif:text-(--text-error)">{error}</div>;
@@ -191,24 +191,14 @@ const Summary: FC = () => {
   if (status === 'idle') {
     return null;
   }
-  const unreadNote = unread > 0 ? ` ${plural(unread, 'file')} could not be read.` : '';
-  if (fileCount === 0) {
-    // Names the toggles that narrow the search, which are out of sight while the details are
-    const scope = [onlyOpen && 'open', onlyChanged && 'changed'].filter(Boolean).join(' and ');
-    return (
-      <div className="fif-message">
-        {status === 'searching'
-          ? 'Searching…'
-          : `No results found${scope && ` in the ${scope} files`}${unreadNote && `.${unreadNote}`}`}
-      </div>
-    );
-  }
   return (
     <div className="fif-message">
-      {limitHit && 'The first '}
-      {plural(matchCount, 'result')} in {plural(fileCount, 'file')}
-      {limitHit && '. Narrow your search to see the rest.'}
-      {unreadNote && `${limitHit ? '' : '.'}${unreadNote}`}
+      {fileCount > 0
+        ? t.found({ matches: matchCount, files: fileCount, limitHit, unread })
+        : status === 'searching'
+          ? t.searching
+          : // The toggles that narrow the search are out of sight while the details are
+            t.notFound({ onlyOpen, onlyChanged, unread })}
     </div>
   );
 };
@@ -233,7 +223,7 @@ const SearchPanel: FC = () => {
         <div className="fif:flex fif:gap-1">
           <IconButton
             icon={showReplace ? ChevronDown : ChevronRight}
-            label="Toggle replace"
+            label={t.toggleReplace}
             className="fif-replace-toggle"
             onClick={() => setOptions({ showReplace: !showReplace })}
           />
@@ -245,7 +235,7 @@ const SearchPanel: FC = () => {
         <div className="fif:flex fif:justify-end">
           <IconButton
             icon={Ellipsis}
-            label="Toggle search details"
+            label={t.toggleDetails}
             className="fif-details-toggle"
             active={showDetails}
             onClick={() => setOptions({ showDetails: !showDetails })}

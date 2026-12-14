@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 
+import { t } from '@/i18n';
 import type { Match } from '@/search/matcher';
 import { buildReplacement } from '@/search/replace';
 import { buildRows, type Row, rowPath } from '@/search/tree';
@@ -67,7 +68,7 @@ const Actions: FC<RowActions> = ({ replaceLabel, onReplace, onDismiss }) => (
     {replaceLabel !== null && (
       <IconButton icon={Replace} label={replaceLabel} onClick={onReplace} />
     )}
-    <IconButton icon={X} label="Dismiss" onClick={onDismiss} />
+    <IconButton icon={X} label={t.dismiss} onClick={onDismiss} />
   </span>
 );
 
@@ -305,7 +306,7 @@ const ResultList: FC<{ rows: Row[] }> = ({ rows }) => {
       ref={listRef}
       className="fif-results"
       role="tree"
-      aria-label="Search results"
+      aria-label={t.results}
       tabIndex={0}
       style={{ '--fif-row-height': `${rowHeight}px` } as CSSProperties}
       onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
@@ -320,8 +321,8 @@ const ResultList: FC<{ rows: Row[] }> = ({ rows }) => {
               replaceLabel: !replaceOptions
                 ? null
                 : row.kind === 'match'
-                  ? 'Replace'
-                  : 'Replace all',
+                  ? t.replace
+                  : t.replaceAll,
               onReplace: () => void replace(selection),
               onDismiss: () => dismiss(selection),
             };

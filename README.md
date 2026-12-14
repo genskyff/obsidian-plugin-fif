@@ -14,6 +14,7 @@ type: parts of words, punctuation, phrases across lines, and Japanese or Chinese
 - Search only in the open files, or only in the files with uncommitted changes
 - Replace with a preview, capture groups (`$1`, `$<name>`) and preserve case
 - Every text file up to 10 MB is searched, [hidden files](#hidden-files) included
+- In English, 简体中文, 繁體中文 or 日本語, after the language of Obsidian
 
 ## Usage
 

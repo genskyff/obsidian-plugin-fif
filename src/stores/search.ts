@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 
+import { t } from '@/i18n';
 import { type FileMatches, searchFiles, type SearchSource } from '@/search/engine';
 import { isHidden, looksBinary } from '@/search/files';
 import { findMatches, type Match } from '@/search/matcher';
@@ -8,7 +9,6 @@ import { planReplacement, relocate, type ReplacementPlan, shiftOffset } from '@/
 import { compileScope, type Scope } from '@/search/scope';
 import { folderPaths, isUnder } from '@/search/tree';
 import type { Settings } from '@/settings';
-import { plural } from '@/utils/text';
 
 /** What to search for, and where */
 export interface SearchCriteria {
@@ -352,7 +352,7 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
       if (!compiled.ok) {
         set((state) => ({
           status: 'idle',
-          error: compiled.error,
+          error: t.invalidRegex(compiled.reason),
           ...NO_RESULTS,
           ...nextGeneration(state),
         }));
@@ -370,10 +370,10 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
       } catch (failure) {
         // Searching everywhere instead would list files that the user means to leave alone
         if (!signal.aborted) {
-          const reason = failure instanceof Error ? failure.message : 'unknown';
+          const reason = failure instanceof Error ? failure.message : t.unknown;
           set((state) => ({
             status: 'idle',
-            error: `Cannot tell which files to search: ${reason}`,
+            error: t.unknownScope(reason),
             ...NO_RESULTS,
             ...nextGeneration(state),
           }));
@@ -623,17 +623,15 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
         // More than one file at a time takes a second look
         const many = target === 'all' || target.path.endsWith('/');
         if (many) {
-          const scope = `${plural(countMatches(targets), 'occurrence')} across ${plural(targets.length, 'file')}`;
           const confirmed = await host.confirm({
-            title: 'Replace all',
-            message: [
-              replacement === '' ? `Delete ${scope}?` : `Replace ${scope} with "${replacement}"?`,
-              'Only the files that are open in an editor can be restored with undo.',
-              ...(state.limitHit
-                ? ['The search stopped at its limit, so more occurrences may remain.']
-                : []),
-            ].join(' '),
-            action: 'Replace',
+            title: t.replaceAll,
+            message: t.confirmReplace({
+              occurrences: countMatches(targets),
+              files: targets.length,
+              replacement,
+              limitHit: state.limitHit,
+            }),
+            action: t.replace,
           });
           if (!confirmed) {
             return;
@@ -703,23 +701,20 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
         }
         set({ replacing: false });
 
-        const problems = [
-          ...(skipped > 0
-            ? [`Skipped ${plural(skipped, 'file')} that changed since the search.`]
-            : []),
-          ...(failure === undefined
-            ? []
-            : [`Stopped at an error: ${failure instanceof Error ? failure.message : 'unknown'}`]),
-        ];
         // A row that goes away says enough about a replacement that worked
-        if (many || problems.length > 0) {
+        if (many || skipped > 0 || failure !== undefined) {
           host.notify(
-            [
-              ...(count > 0
-                ? [`Replaced ${plural(count, 'occurrence')} in ${plural(changed, 'file')}.`]
-                : []),
-              ...problems,
-            ].join(' '),
+            t.replaced({
+              occurrences: count,
+              files: changed,
+              skipped,
+              error:
+                failure === undefined
+                  ? null
+                  : failure instanceof Error
+                    ? failure.message
+                    : t.unknown,
+            }),
           );
         }
         get().refresh();

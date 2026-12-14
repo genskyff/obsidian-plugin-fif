@@ -7,7 +7,7 @@ import { buildRows, folderPaths, isUnder, type Row } from './tree';
 
 const compiled = compileQuery({ pattern: 'x', isRegex: false, matchCase: false, wholeWord: false });
 if (!compiled.ok) {
-  throw new Error(compiled.error);
+  throw new Error(compiled.reason);
 }
 const { query } = compiled;
 

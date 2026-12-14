@@ -1,5 +1,6 @@
-import { debounce, Platform, Plugin, TFolder } from 'obsidian';
+import { debounce, getLanguage, Platform, Plugin, TFolder } from 'obsidian';
 
+import { setLanguage, t } from './i18n';
 import { escapeGlob } from './search/glob';
 import { parseSettings, type Settings } from './settings';
 import { FindInFilesSettingTab } from './settings-tab';
@@ -26,6 +27,7 @@ export default class FindInFilesPlugin extends Plugin {
   );
 
   override async onload() {
+    setLanguage(getLanguage());
     this.settings = parseSettings(await this.loadData());
 
     this.registerView(VIEW_TYPE, (leaf) => new SearchView(leaf, { ...this.settings }));
@@ -33,23 +35,23 @@ export default class FindInFilesPlugin extends Plugin {
 
     // The mobile app lists the view in its sidebar: an icon in the ribbon would be a second way in
     if (Platform.isDesktop) {
-      this.addRibbonIcon('text-search', 'Find in files', () => void this.openSearch({}));
+      this.addRibbonIcon('text-search', t.title, () => void this.openSearch({}));
     }
 
     this.addCommand({
       id: 'open',
-      name: 'Open search',
+      name: t.openSearch,
       callback: () => void this.openSearch(this.selectedText()),
     });
     this.addCommand({
       id: 'open-replace',
-      name: 'Open search and replace',
+      name: t.openReplace,
       callback: () => void this.openSearch({ ...this.selectedText(), showReplace: true }),
     });
 
     const steps = [
-      ['next-result', 'Go to next result', 1],
-      ['previous-result', 'Go to previous result', -1],
+      ['next-result', t.nextResult, 1],
+      ['previous-result', t.previousResult, -1],
     ] as const;
     for (const [id, name, delta] of steps) {
       this.addCommand({
@@ -73,7 +75,7 @@ export default class FindInFilesPlugin extends Plugin {
         if (file instanceof TFolder) {
           menu.addItem((item) =>
             item
-              .setTitle('Find in folder')
+              .setTitle(t.findInFolder)
               .setIcon('text-search')
               .onClick(
                 () =>

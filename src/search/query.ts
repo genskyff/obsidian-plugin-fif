@@ -22,7 +22,8 @@ export interface CompiledQuery {
   byLine: boolean;
 }
 
-export type CompileResult = { ok: true; query: CompiledQuery } | { ok: false; error: string };
+/** `reason` is what the engine holds against the expression, in its own words */
+export type CompileResult = { ok: true; query: CompiledQuery } | { ok: false; reason: string };
 
 /** True when the expression itself spells out a line break: a raw one, `\n` or `\r` */
 const namesLineBreak = (source: string) => {
@@ -72,7 +73,6 @@ export const compileQuery = ({
   } catch (error) {
     // Engines word it as "Invalid regular expression: /source/flags: reason"
     const message = error instanceof Error ? error.message : String(error);
-    const reason = message.slice(message.lastIndexOf(': ') + 2);
-    return { ok: false, error: `Invalid regular expression: ${reason}` };
+    return { ok: false, reason: message.slice(message.lastIndexOf(': ') + 2) };
   }
 };

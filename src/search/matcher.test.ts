@@ -10,7 +10,7 @@ const search = (
 ) => {
   const compiled = compileQuery({ isRegex: false, matchCase: false, wholeWord: false, ...options });
   if (!compiled.ok) {
-    throw new Error(compiled.error);
+    throw new Error(compiled.reason);
   }
   return findMatches(content, compiled.query, limit);
 };

@@ -1,6 +1,7 @@
 import { CaseSensitive, CaseUpper, Regex, ReplaceAll, WholeWord } from 'lucide-react';
 import type { FC } from 'react';
 
+import { t } from '@/i18n';
 import { useSearch } from '@/stores/context';
 
 import Field from './Field';
@@ -19,7 +20,7 @@ export const SearchField: FC = () => {
   return (
     <Field
       value={pattern}
-      label="Search"
+      label={t.search}
       focusRequest={focusRequest}
       history={history}
       onChange={(pattern, settled) => {
@@ -32,7 +33,7 @@ export const SearchField: FC = () => {
     >
       <IconButton
         icon={CaseSensitive}
-        label="Match case"
+        label={t.matchCase}
         active={matchCase}
         onClick={() => {
           setOptions({ matchCase: !matchCase });
@@ -41,7 +42,7 @@ export const SearchField: FC = () => {
       />
       <IconButton
         icon={WholeWord}
-        label="Match whole word"
+        label={t.wholeWord}
         active={wholeWord}
         onClick={() => {
           setOptions({ wholeWord: !wholeWord });
@@ -50,7 +51,7 @@ export const SearchField: FC = () => {
       />
       <IconButton
         icon={Regex}
-        label="Use regular expression"
+        label={t.useRegex}
         active={isRegex}
         onClick={() => {
           setOptions({ isRegex: !isRegex });
@@ -75,19 +76,19 @@ export const ReplaceField: FC = () => {
   return (
     <Field
       value={replacement}
-      label="Replace"
+      label={t.replace}
       onChange={(replacement) => setOptions({ replacement })}
       onEnter={() => search('now')}
     >
       <IconButton
         icon={CaseUpper}
-        label="Preserve case"
+        label={t.preserveCase}
         active={preserveCase}
         onClick={() => setOptions({ preserveCase: !preserveCase })}
       />
       <IconButton
         icon={ReplaceAll}
-        label="Replace all"
+        label={t.replaceAll}
         disabled={!canReplaceAll}
         onClick={() => void replace('all')}
       />

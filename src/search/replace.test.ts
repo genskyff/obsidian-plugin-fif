@@ -12,7 +12,7 @@ const replace = (
 ) => {
   const compiled = compileQuery({ pattern, isRegex, matchCase: false, wholeWord: false });
   if (!compiled.ok) {
-    throw new Error(compiled.error);
+    throw new Error(compiled.reason);
   }
   return findMatches(content, compiled.query).map((match) =>
     buildReplacement(match, { replacement, isRegex, preserveCase }),
@@ -81,7 +81,7 @@ describe('planReplacement', () => {
   const compile = (pattern: string, isRegex = false) => {
     const compiled = compileQuery({ pattern, isRegex, matchCase: false, wholeWord: false });
     if (!compiled.ok) {
-      throw new Error(compiled.error);
+      throw new Error(compiled.reason);
     }
     return compiled.query;
   };
