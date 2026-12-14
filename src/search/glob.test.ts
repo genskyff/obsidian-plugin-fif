@@ -54,6 +54,13 @@ describe('compileGlobs', () => {
     expect(matches('[!0-9]*.md', '1.md')).toBe(false);
   });
 
+  test('keeps a character class within one name, and takes a comma in it as a character', () => {
+    expect(matches('./a[!x]b.md', 'aQb.md')).toBe(true);
+    expect(matches('./a[!x]b.md', 'a/b.md')).toBe(false);
+    expect(matches('[a,b].md', 'a.md')).toBe(true);
+    expect(matches('[a,b].md', ',.md')).toBe(true);
+  });
+
   test('ignores case', () => {
     expect(matches('spec.MD', 'tasks/SPEC.md')).toBe(true);
   });

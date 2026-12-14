@@ -25,7 +25,10 @@ const findClosing = (text: string, open: number, opener: string, closer: string)
   return -1;
 };
 
-/** Splits on commas, except inside braces or after a backslash */
+/** Where the character class that opens at `open` closes, or -1 when the bracket stands for itself */
+const findClassEnd = (text: string, open: number) => text.indexOf(']', open + 2);
+
+/** Splits on commas, except inside braces or a character class, or after a backslash */
 const splitTopLevel = (text: string) => {
   const parts: string[] = [];
   let depth = 0;
@@ -35,6 +38,10 @@ const splitTopLevel = (text: string) => {
     const char = text[i]!;
     if (char === '\\' && i + 1 < text.length) {
       current += char + text[++i];
+    } else if (char === '[' && findClassEnd(text, i) !== -1) {
+      const close = findClassEnd(text, i);
+      current += text.slice(i, close + 1);
+      i = close;
     } else if (char === ',' && depth === 0) {
       parts.push(current);
       current = '';
@@ -87,7 +94,7 @@ const toRegexSource = (glob: string): string => {
       source += `(?:${alternatives.join('|')})`;
       i = close;
     } else if (char === '[') {
-      const close = glob.indexOf(']', i + 2);
+      const close = findClassEnd(glob, i);
       if (close === -1) {
         source += '\\[';
         continue;
@@ -101,7 +108,8 @@ const toRegexSource = (glob: string): string => {
         source += '\\[';
         continue;
       }
-      source += charClass;
+      // Like `*` and `?`, a class stays within one name of the path
+      source += `(?!/)${charClass}`;
       i = close;
     } else {
       source += escapeRegExp(char);
