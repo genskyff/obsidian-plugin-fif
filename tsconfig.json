@@ -19,7 +19,7 @@
       "@/*": ["./src/*"]
     },
     "resolveJsonModule": true,
-    "types": ["@rsbuild/core/types", "node", "@testing-library/jest-dom"],
+    "types": ["@rsbuild/core/types", "node"],
 
     // Emit
     "noEmit": true,
