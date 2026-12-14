@@ -29,6 +29,7 @@ const Field: FC<Props> = ({
 }) => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
+  const [focused, setFocused] = useState(false);
   // The earlier values being gone through, ending with the text that the user left for them
   const [recalled, setRecalled] = useState<{ entries: string[]; index: number } | null>(null);
 
@@ -65,9 +66,11 @@ const Field: FC<Props> = ({
         ref={inputRef}
         rows={Math.min(value.split('\n').length, MAX_ROWS)}
         value={value}
-        placeholder={label}
+        placeholder={focused && history.length > 0 ? `${label} (⇅ for history)` : label}
         aria-label={label}
         spellCheck={false}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         onChange={(event) => onChange(event.target.value, !composing.current)}
         onCompositionStart={() => {
           composing.current = true;
