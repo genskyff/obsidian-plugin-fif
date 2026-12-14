@@ -6,13 +6,13 @@ const unreadNote = (unread: number) =>
   unread > 0 ? `${num(unread)} 個のファイルを読み込めませんでした。` : '';
 
 const ja: Strings = {
-  title: 'ファイル内検索',
+  title: 'ファイル横断検索',
   openSearch: '検索を開く',
   openReplace: '検索と置換を開く',
   nextResult: '次の結果に移動',
   previousResult: '前の結果に移動',
   // Obsidian's own "Search in folder" reads フォルダ内を検索 in this language
-  findInFolder: 'フォルダを指定して検索',
+  findInFolder: 'フォルダ内を横断検索',
 
   refresh: '最新の状態に更新',
   clearResults: '検索結果をクリア',
