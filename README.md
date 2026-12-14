@@ -107,8 +107,8 @@ write to them.
 ## Installation
 
 Until the plugin is listed in the community directory, download `main.js`, `manifest.json` and
-`styles.css` from the latest release into `<vault>/.obsidian/plugins/fif/`, then enable **Find in
-Files** under **Settings → Community plugins**.
+`styles.css` from the latest release into `<vault>/.obsidian/plugins/find-in-files/`, then enable
+**Find in Files** under **Settings → Community plugins**.
 
 ## Development
 
@@ -122,9 +122,9 @@ pnpm test
 pnpm check   # lint and formatting
 ```
 
-To try the plugin, link `dist` into a vault as `.obsidian/plugins/fif`. To release a version, set
-it in `manifest.json`, `package.json` and `versions.json`, and push a tag of that version: a
-workflow drafts the GitHub release.
+To try the plugin, link `dist` into a vault as `.obsidian/plugins/find-in-files`. To release a
+version, set it in `manifest.json`, `package.json` and `versions.json`, and push a tag of that
+version: a workflow drafts the GitHub release.
 
 ## License
 
