@@ -88,7 +88,7 @@ const FilterField: FC<{ option: 'include' | 'exclude'; label: string; actions: R
         <input
           type="text"
           value={value}
-          placeholder="e.g. *.md, foo/bar, foo/**/*.txt"
+          placeholder="e.g. *.md, a/**/*.txt"
           aria-label={label}
           spellCheck={false}
           onChange={({ target: { value } }) => {

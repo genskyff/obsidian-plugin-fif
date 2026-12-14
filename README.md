@@ -143,10 +143,10 @@ text, each result shows what it turns into. Every row has a button that replaces
 | Setting                         | What it does                                                                                                                |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Search on Enter only            | A search starts when you press `Enter`, instead of while you are typing                                                     |
-| Always ignore case              | A capital letter in the search text no longer makes the search match case                                                   |
+| Always ignore case              | A capital letter in the search text no longer makes the search match case; the **Match case** option still applies          |
 | Hide line numbers               | Leave out the line number next to each result                                                                               |
-| Excluded files                  | Patterns left out of every search, with `!` in front of the exceptions; a search can turn them off                          |
 | Follow Obsidian's file settings | Also leave out what Obsidian's own search leaves out: hidden files, its excluded files, and the file types it does not show |
+| Excluded files                  | Patterns left out of every search, with `!` in front of the exceptions; a search can turn them off                          |
 | Maximum results                 | A search stops once it has found this many results (5,000 by default)                                                       |
 
 ## Network use and file access
