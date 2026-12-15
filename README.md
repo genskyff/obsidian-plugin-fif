@@ -127,7 +127,7 @@ pnpm check   # lint and formatting
 
 To try the plugin, link `dist` into a vault as `.obsidian/plugins/find-in-files`. To release a
 version, set it in `manifest.json`, `package.json` and `versions.json`, and push a tag of that
-version: a workflow drafts the GitHub release.
+version: a workflow publishes the GitHub release.
 
 ## License
 
