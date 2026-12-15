@@ -14,7 +14,7 @@ type: parts of words, punctuation, phrases across lines, and Japanese or Chinese
 - Search only in the open files, or only in the files with uncommitted changes
 - Replace with a preview, capture groups (`$1`, `$<name>`) and preserve case
 - Every text file up to 10 MB is searched, [hidden files](#hidden-files) included
-- In English, 简体中文, 繁體中文 or 日本語, after the language of Obsidian
+- In English, 简体中文, 繁體中文 or 日本語, following the language of Obsidian
 
 ## Usage
 
@@ -25,8 +25,8 @@ command has a hotkey by default. **Find in folder**, in the menu of a folder, se
 it.
 
 - `Enter` searches at once, `Shift+Enter` adds a line, `↑` and `↓` bring back earlier searches
-- Case is ignored until the search text contains a capital letter
-- Regular expressions use the JavaScript syntax, and match line by line unless they contain `\n`
+- With **Smart case** on, case is ignored until the search text contains a capital letter
+- Regular expressions use JavaScript syntax and match line by line unless they specify a line break
 - Click a result to show it, double-click to also move the cursor there, `Ctrl`/`Cmd`-click to open
   it in a new tab
 - `Delete` dismisses a result, so that a replacement leaves it alone
@@ -43,21 +43,21 @@ Patterns are separated by commas and ignore case.
 | `notes/**/*.md` | `**` stands for any number of folders                      |
 | `{a,b}`, `[ab]` | Alternatives and character classes                         |
 
-Two buttons in the files to include field narrow a search further: **Search only in open files**,
-and **Search only in changed files**, which goes by what Git reports as changed and not committed,
-untracked files included. The second is only there in the desktop app, with Git installed and the
-vault in a Git repository.
+Two buttons in the **Files to include** field narrow a search further:
+**Search only in open files**, and **Search only in changed files**, which goes by what Git reports
+as changed and not committed, untracked files included. The second is only there in the desktop
+app, with Git installed and the vault in a Git repository.
 
 ### Exclude settings and ignore files
 
-**Use exclude settings and ignore files**, the gear in the files to exclude field, is on by
+**Use exclude settings and ignore files**, the gear in the **Files to exclude** field, is on by
 default. A search then leaves out:
 
 - The patterns of the **Excluded files** setting. A pattern that starts with `!` is an exception,
   as in `archive, !archive/pinned`: what it matches is searched whatever else leaves it out, even
   the files to exclude of a search, but it still has to match the files to include
 - `.DS_Store`, `Thumbs.db`, and the folders `.git`, `.svn`, `.hg`, `.jj`, `.trash` and Obsidian's
-  configuration folder. These folders only open to an exception that names them: `!.git/hooks`
+  configuration folder. These folders stay closed until an exception names them: `!.git/hooks`
 - What `.gitignore`, `.ignore` and `.git/info/exclude` at the root of the vault name; ignore files
   in other folders are not read. A pattern to include overrides them for what it matches: `*.log`
   finds ignored log files, and `./build/out`, but not `out`, reaches into an ignored `build` folder
@@ -76,24 +76,25 @@ such a file changes, search again or click **Refresh** to update its results.
 
 ### Replacing
 
-The arrow next to the search field shows the replace field. Once it has a text, each result shows
-what it turns into, and every row has a button that replaces its matches.
+The arrow next to the search field shows the replace field, and every row gets a button that
+replaces its matches. Once the field has a text, each result shows what it turns into; while it is
+empty, replacing deletes the matches.
 
 - A note open in an editor is changed through it, so undo brings it back. Any other file, hidden
   ones included, is rewritten on disk, with no undo
 - A file that changed since the search in a way that moved a match or changed its line is skipped
-- **Replace all** asks first, and so does replacing the results of a folder
+- **Replace all** asks first beside the replace field and on a folder row; other rows act at once
 
 ## Settings
 
-| Setting                         | What it does                                                                            |
-| ------------------------------- | --------------------------------------------------------------------------------------- |
-| Search on Enter only            | Search when you press `Enter`, not as you type                                          |
-| Always ignore case              | Ignore case even when the search text has capital letters; **Match case** still applies |
-| Hide line numbers               | Hide the line number of each result                                                     |
-| Follow Obsidian's file settings | Also leave out what Obsidian's own search leaves out, such as hidden files              |
-| Excluded files                  | Patterns left out of every search, with `!` in front of the exceptions                  |
-| Maximum results                 | Stop a search once it has this many results (5,000 by default)                          |
+| Setting                         | What it does                                                               |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| Smart case                      | Match case when the search text has a capital letter (on by default)       |
+| Search on Enter only            | Search when you press `Enter`, not as you type                             |
+| Hide line numbers               | Hide the line number of each result                                        |
+| Follow Obsidian's file settings | Also leave out what Obsidian's own search leaves out, such as hidden files |
+| Excluded files                  | Patterns left out by default, with `!` in front of the exceptions          |
+| Maximum results                 | Stop a search once it has this many results (5,000 by default)             |
 
 ## Network use and file access
 
