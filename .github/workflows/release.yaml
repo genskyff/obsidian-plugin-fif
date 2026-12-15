@@ -11,19 +11,14 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    uses: ./.github/workflows/ci.yaml
-
-  build:
-    needs: check
+  release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-
-      - name: Check that the tag is the version of the manifest
-        run: test "$(jq -r .version manifest.json)" = "$GITHUB_REF_NAME"
 
       - name: Setup Mise
         uses: jdx/mise-action@v5
@@ -31,39 +26,26 @@ jobs:
       - name: Install packages
         run: pnpm install --frozen-lockfile
 
+      - name: Run check
+        run: pnpm check
+
+      - name: Run test
+        run: pnpm test
+
+      - name: Verify tag matches manifest version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test "$(jq -r .version manifest.json)" = "$TAG"
+
       - name: Run build
         run: pnpm build
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: plugin
-          path: |
-            dist/main.js
-            dist/manifest.json
-            dist/styles.css
-          if-no-files-found: error
-
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
-    steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: plugin
-          path: artifacts
-
-      # Obsidian downloads these three files from the release whose tag is the version
       - name: Publish release
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            artifacts/main.js
-            artifacts/manifest.json
-            artifacts/styles.css
+            dist/main.js
+            dist/manifest.json
+            dist/styles.css
           generate_release_notes: true
           fail_on_unmatched_files: true
