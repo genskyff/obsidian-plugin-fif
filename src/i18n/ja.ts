@@ -43,10 +43,11 @@ const ja: Strings = {
   searching: '検索中…',
   replacing: '置換中…',
   found: ({ matches, files, limitHit, unread }) => {
+    const counts = `${num(files)} 個のファイルに ${num(matches)} 件の結果`;
     const note = unreadNote(unread);
     return limitHit
-      ? `${num(files)} 個のファイルにある最初の ${num(matches)} 件のみ表示しています。残りを見るには、検索条件を絞り込んでください。${note}`
-      : `${num(files)} 個のファイルに ${num(matches)} 件の結果${note && `。${note}`}`;
+      ? `${counts}。上限を超える結果は表示されません。${note}`
+      : `${counts}${note && `。${note}`}`;
   },
   notFound: ({ onlyOpen, onlyChanged, unread }) => {
     const scope =
@@ -62,22 +63,23 @@ const ja: Strings = {
   },
 
   confirmReplace: ({ occurrences, files, replacement, limitHit }) => {
-    const scope = `${num(files)} 個のファイルで一致した ${num(occurrences)} か所`;
+    const scope = `${num(files)} 個のファイルで一致した ${num(occurrences)} 箇所`;
     return [
       replacement === ''
         ? `${scope}を削除しますか？`
         : `${scope}を「${replacement}」に置換しますか？`,
-      'この操作を元に戻せるのは、エディタで開いているファイルだけです。',
+      '元に戻せるのは、エディタで開いているファイルだけです。',
       ...(limitHit
-        ? ['検索が上限で止まったため、ほかにも一致箇所が残っている可能性があります。']
+        ? ['検索結果が上限に達したため、ほかにも一致箇所が残っている可能性があります。']
         : []),
     ].join('');
   },
+  delete: '削除',
   cancel: 'キャンセル',
   replaced: ({ occurrences, files, skipped, error }) =>
     [
       ...(occurrences > 0
-        ? [`${num(files)} 個のファイルで ${num(occurrences)} か所を置換しました。`]
+        ? [`${num(files)} 個のファイルで ${num(occurrences)} 箇所を置換しました。`]
         : []),
       ...(skipped > 0
         ? [`検索後に変更された ${num(skipped)} 個のファイルはスキップしました。`]
@@ -87,18 +89,17 @@ const ja: Strings = {
 
   invalidRegex: (reason) => `正規表現が無効です: ${reason}`,
   unknownScope: (reason) => `検索対象のファイルを特定できません: ${reason}`,
-  noRepository: 'Git がインストールされていないか、保管庫が Git リポジトリ内にありません。',
   unknown: '原因不明',
   cannotOpenHidden: 'このバージョンの Obsidian では隠しファイルを開けません。',
 
   settings: {
+    smartCase: {
+      name: 'スマートケース',
+      desc: '検索文字列に大文字が含まれるときは、大文字/小文字を区別します。',
+    },
     searchOnEnter: {
       name: 'Enter キーでのみ検索',
-      desc: '入力中には検索せず、Enter キーを押したときに検索します。',
-    },
-    alwaysIgnoreCase: {
-      name: '常に大文字/小文字を区別しない',
-      desc: '検索文字列に大文字が含まれていても、大文字/小文字を区別しません。',
+      desc: '入力中は検索せず、Enter キーを押したときに検索します。',
     },
     hideLineNumbers: {
       name: '行番号を表示しない',
@@ -111,7 +112,7 @@ const ja: Strings = {
     exclude: {
       name: '除外ファイル',
       // The comma that separates the patterns is the half-width one
-      desc: 'すべての検索で除外するパターンを、半角カンマ区切りで指定します。! で始めると例外になります。',
+      desc: 'デフォルトで除外するパターンを、半角カンマ区切りで指定します。! で始めると例外になります。',
       placeholder: '例: *.log, !a.log',
     },
     maxResults: {

@@ -55,7 +55,7 @@ const en = {
     const counts = `${plural(matches, 'result')} in ${plural(files, 'file')}`;
     const note = unreadNote(unread);
     return limitHit
-      ? `The first ${counts}. Narrow your search to see the rest.${note}`
+      ? `${counts}. Results beyond the limit are not shown.${note}`
       : `${counts}${note && `.${note}`}`;
   },
   /** Names the toggles that narrowed the search */
@@ -70,7 +70,7 @@ const en = {
   }) => {
     const scope = [onlyOpen && 'open', onlyChanged && 'changed'].filter(Boolean).join(' and ');
     const note = unreadNote(unread);
-    return `No results found${scope && ` in the ${scope} files`}${note && `.${note}`}`;
+    return `No results found${scope && ` in ${scope} files`}${note && `.${note}`}`;
   },
 
   /** `replacement` is empty when the occurrences are to be deleted */
@@ -88,10 +88,12 @@ const en = {
     const scope = `${plural(occurrences, 'occurrence')} across ${plural(files, 'file')}`;
     return [
       replacement === '' ? `Delete ${scope}?` : `Replace ${scope} with "${replacement}"?`,
-      'Only the files that are open in an editor can be restored with undo.',
+      'Only files open in an editor can be restored with undo.',
       ...(limitHit ? ['The search stopped at its limit, so more occurrences may remain.'] : []),
     ].join(' ');
   },
+  /** Agrees to `confirmReplace` when the replacement is empty */
+  delete: 'Delete',
   cancel: 'Cancel',
   /** `error` is what stopped the replacement, if anything did */
   replaced: ({
@@ -110,24 +112,23 @@ const en = {
         ? [`Replaced ${plural(occurrences, 'occurrence')} in ${plural(files, 'file')}.`]
         : []),
       ...(skipped > 0 ? [`Skipped ${plural(skipped, 'file')} that changed since the search.`] : []),
-      ...(error === null ? [] : [`Stopped at an error: ${error}`]),
+      ...(error === null ? [] : [`Stopped due to an error: ${error}`]),
     ].join(' '),
 
   invalidRegex: (reason: string) => `Invalid regular expression: ${reason}`,
   unknownScope: (reason: string) => `Cannot tell which files to search: ${reason}`,
-  noRepository: 'Git is not installed, or the vault is not in a Git repository.',
   /** Stands in for the reason of an error that gives none */
   unknown: 'Unknown error',
   cannotOpenHidden: 'This version of Obsidian cannot open hidden files.',
 
   settings: {
+    smartCase: {
+      name: 'Smart case',
+      desc: 'Match case when the search text has a capital letter.',
+    },
     searchOnEnter: {
       name: 'Search on Enter only',
       desc: 'Search when you press Enter, not as you type.',
-    },
-    alwaysIgnoreCase: {
-      name: 'Always ignore case',
-      desc: 'Ignore case even when the search text has capital letters.',
     },
     hideLineNumbers: {
       name: 'Hide line numbers',
@@ -139,7 +140,7 @@ const en = {
     },
     exclude: {
       name: 'Excluded files',
-      desc: 'Patterns to leave out of every search, separated by commas. Start one with ! for an exception.',
+      desc: 'Patterns to leave out by default, separated by commas. Start one with ! for an exception.',
       placeholder: 'e.g. *.log, !a.log',
     },
     maxResults: {

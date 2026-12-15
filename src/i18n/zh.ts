@@ -11,7 +11,7 @@ const zh: Strings = {
   nextResult: '转到下一个结果',
   previousResult: '转到上一个结果',
   // Obsidian's own "Search in folder" reads 在文件夹中查找 in this language
-  findInFolder: '在文件夹中查找和替换',
+  findInFolder: '在此文件夹中搜索',
 
   refresh: '刷新',
   clearResults: '清除搜索结果',
@@ -30,8 +30,8 @@ const zh: Strings = {
   replaceAll: '全部替换',
   toggleReplace: '显示/隐藏替换框',
   toggleDetails: '显示/隐藏搜索详情',
-  include: '要包含的文件',
-  exclude: '要排除的文件',
+  include: '包含的文件',
+  exclude: '排除的文件',
   patterns: '例如 *.md, a/**/*.txt',
   onlyChanged: '仅在有更改的文件中搜索',
   onlyOpen: '仅在打开的文件中搜索',
@@ -42,10 +42,11 @@ const zh: Strings = {
   searching: '正在搜索…',
   replacing: '正在替换…',
   found: ({ matches, files, limitHit, unread }) => {
+    const counts = `${num(files)} 个文件中有 ${num(matches)} 个结果`;
     const note = unreadNote(unread);
     return limitHit
-      ? `仅显示 ${num(files)} 个文件中的前 ${num(matches)} 个结果。缩小搜索范围可查看其余结果。${note}`
-      : `在 ${num(files)} 个文件中找到 ${num(matches)} 个结果${note && `。${note}`}`;
+      ? `${counts}。超出上限的结果不显示。${note}`
+      : `${counts}${note && `。${note}`}`;
   },
   notFound: ({ onlyOpen, onlyChanged, unread }) => {
     const scope =
@@ -64,46 +65,45 @@ const zh: Strings = {
     const scope = `${num(files)} 个文件中的 ${num(occurrences)} 处匹配`;
     return [
       replacement === '' ? `要删除 ${scope}吗？` : `要将 ${scope}替换为“${replacement}”吗？`,
-      '只有在编辑器中打开的文件才能通过撤销恢复。',
-      ...(limitHit ? ['搜索达到结果上限后已停止，因此可能还有更多匹配。'] : []),
+      '只有在编辑器中打开的文件才能撤销。',
+      ...(limitHit ? ['搜索已达上限，可能还有更多匹配。'] : []),
     ].join('');
   },
+  delete: '删除',
   cancel: '取消',
   replaced: ({ occurrences, files, skipped, error }) =>
     [
       ...(occurrences > 0 ? [`已替换 ${num(files)} 个文件中的 ${num(occurrences)} 处匹配。`] : []),
-      ...(skipped > 0 ? [`已跳过 ${num(skipped)} 个在搜索后有更改的文件。`] : []),
+      ...(skipped > 0 ? [`已跳过 ${num(skipped)} 个搜索后被修改的文件。`] : []),
       ...(error === null ? [] : [`因出错而停止：${error}`]),
     ].join(''),
 
   invalidRegex: (reason) => `正则表达式无效：${reason}`,
   unknownScope: (reason) => `无法确定要搜索的文件：${reason}`,
-  // 仓库 is Obsidian's word for a vault, so the repository takes another one
-  noRepository: '未安装 Git，或此仓库不在 Git 版本库中。',
   unknown: '原因不明',
   cannotOpenHidden: '此版本的 Obsidian 无法打开隐藏文件。',
 
   settings: {
+    smartCase: {
+      name: '智能大小写',
+      desc: '搜索内容含有大写字母时区分大小写。',
+    },
     searchOnEnter: {
       name: '仅在按 Enter 时搜索',
       desc: '按 Enter 时才搜索，输入时不搜索。',
-    },
-    alwaysIgnoreCase: {
-      name: '始终忽略大小写',
-      desc: '即使搜索内容含有大写字母，也忽略大小写。',
     },
     hideLineNumbers: {
       name: '隐藏行号',
       desc: '隐藏每个结果的行号。',
     },
     followObsidian: {
-      name: '遵循 Obsidian 的文件设置',
-      desc: '同时排除 Obsidian 搜索不包含的文件，例如隐藏文件。',
+      name: '跟随 Obsidian 的文件设置',
+      desc: '同时排除 Obsidian 搜索会忽略的文件，例如隐藏文件。',
     },
     exclude: {
       name: '排除的文件',
       // The comma that separates the patterns is the half-width one
-      desc: '每次搜索都排除的模式，用半角逗号分隔。以 ! 开头的模式表示例外。',
+      desc: '默认排除的模式，用半角逗号分隔。以 ! 开头表示例外。',
       placeholder: '例如 *.log, !a.log',
     },
     maxResults: {
