@@ -1,26 +1,26 @@
 import { pickKnown } from './utils/stored';
 
-/** Every toggle is worded so that it is off by default: one that is on was changed by the user */
+/** Every toggle but `smartCase` is worded so that it is off by default */
 export interface Settings {
+  smartCase: boolean;
   searchOnEnter: boolean;
-  alwaysIgnoreCase: boolean;
   hideLineNumbers: boolean;
+  /** Also leaves out what the search of Obsidian itself leaves out, unless a search turns that off */
+  followObsidian: boolean;
   /**
    * Glob patterns left out of every search, unless a search turns them off. A pattern that starts
    * with `!` is an exception: what it matches is searched whatever else leaves it out.
    */
   exclude: string;
-  /** Also leaves out what the search of Obsidian itself leaves out, unless a search turns that off */
-  followObsidian: boolean;
   maxResults: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  smartCase: true,
   searchOnEnter: false,
-  alwaysIgnoreCase: false,
   hideLineNumbers: false,
-  exclude: '',
   followObsidian: false,
+  exclude: '',
   maxResults: 5_000,
 };
 

@@ -3,9 +3,9 @@ import { expect, test } from '@rstest/core';
 import { DEFAULT_SETTINGS, parseSettings } from './settings';
 
 test('keeps the stored settings and fills in the missing ones', () => {
-  expect(parseSettings({ alwaysIgnoreCase: true, exclude: 'archive' })).toEqual({
+  expect(parseSettings({ smartCase: false, exclude: 'archive' })).toEqual({
     ...DEFAULT_SETTINGS,
-    alwaysIgnoreCase: true,
+    smartCase: false,
     exclude: 'archive',
   });
   expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);

@@ -13,17 +13,11 @@ export class FindInFilesSettingTab extends PluginSettingTab {
   }
 
   override getSettingDefinitions(): SettingDefinitionItem<keyof Settings>[] {
-    const {
-      searchOnEnter,
-      alwaysIgnoreCase,
-      hideLineNumbers,
-      followObsidian,
-      exclude,
-      maxResults,
-    } = t.settings;
+    const { smartCase, searchOnEnter, hideLineNumbers, followObsidian, exclude, maxResults } =
+      t.settings;
     return [
+      { ...smartCase, control: { type: 'toggle', key: 'smartCase' } },
       { ...searchOnEnter, control: { type: 'toggle', key: 'searchOnEnter' } },
-      { ...alwaysIgnoreCase, control: { type: 'toggle', key: 'alwaysIgnoreCase' } },
       { ...hideLineNumbers, control: { type: 'toggle', key: 'hideLineNumbers' } },
       { ...followObsidian, control: { type: 'toggle', key: 'followObsidian' } },
       {
