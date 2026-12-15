@@ -72,8 +72,6 @@ interface CoreSearchRules {
 
 export class SearchView extends ItemView {
   private readonly store: SearchStore;
-  /** Whether Git is installed and the vault is in one of its repositories, as last checked */
-  private hasRepository = Promise.resolve(false);
   private root: Root | null = null;
   /** The vault changed while the view was hidden */
   private stale = false;
@@ -104,10 +102,7 @@ export class SearchView extends ItemView {
           return file ? vault.cachedRead(file) : vault.adapter.read(path);
         },
         openFiles: () => this.openFiles(),
-        findRepository: () => {
-          this.hasRepository = this.findRepository();
-          return this.hasRepository;
-        },
+        findRepository: () => this.findRepository(),
         changedFiles: () => this.changedFiles(),
         loadIgnoreRules: async () =>
           compileIgnoreFiles(
@@ -299,11 +294,7 @@ export class SearchView extends ItemView {
   }
 
   /** Asks Git for the files with changes that are not committed */
-  private async changedFiles() {
-    // Where there was no Git to ask, asking again could bring up that dialog
-    if (!(await this.hasRepository)) {
-      throw new Error(t.noRepository);
-    }
+  private changedFiles() {
     return listChangedFiles((args) => this.run('git', args));
   }
 

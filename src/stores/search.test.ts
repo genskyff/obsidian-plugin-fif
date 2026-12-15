@@ -262,3 +262,66 @@ test('skips a file that turned binary since the search', async () => {
   await store.getState().replace({ path: 'a.md', index: 0 });
   expect(files['a.md']).toBe('old\n\0');
 });
+
+test('only looks at the changed files where there is a repository to ask', async () => {
+  const withGit = await searched(
+    ['a.md', 'b.md'],
+    {},
+    { onlyChanged: true },
+    { findRepository: async () => true, changedFiles: async () => ['b.md'] },
+  );
+  expect(listed(withGit.store)).toEqual(['b.md: 1']);
+  expect(withGit.store.getState().onlyChanged).toBe(true);
+
+  const withoutGit = await searched(
+    ['a.md', 'b.md'],
+    {},
+    { onlyChanged: true },
+    { changedFiles: () => Promise.reject(new Error('asked without a repository')) },
+  );
+  expect(listed(withoutGit.store)).toEqual(['a.md: 1', 'b.md: 1']);
+  expect(withoutGit.store.getState().onlyChanged).toBe(false);
+});
+
+test('asks to delete when the replacement is empty', async () => {
+  const actions: string[] = [];
+  const ask = async (replacement: string) => {
+    const { store } = await searched(
+      ['a.md', 'b.md'],
+      {},
+      { replacement },
+      {
+        confirm: async ({ action }) => {
+          actions.push(action);
+          return false;
+        },
+      },
+    );
+    await store.getState().replace('all');
+  };
+
+  await ask('');
+  await ask('done');
+  expect(actions).toEqual(['Delete', 'Replace']);
+});
+
+test('goes by the latest check for a repository, whichever answers last', async () => {
+  const answers: ((found: boolean) => void)[] = [];
+  const { store } = await searched(
+    ['a.md'],
+    {},
+    {},
+    {
+      findRepository: () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    },
+  );
+  store.getState().checkRepository();
+
+  answers[1]!(true);
+  answers[0]!(false);
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(store.getState().canSearchChanged).toBe(true);
+});

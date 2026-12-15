@@ -65,7 +65,10 @@ export interface SearchHost extends SearchSource {
   openFiles: () => string[];
   /** Checks whether Git is installed and the vault is in one of its repositories */
   findRepository: () => Promise<boolean>;
-  /** The files with changes that are not committed. Rejects when there is no telling. */
+  /**
+   * The files with changes that are not committed, asked for only where `findRepository` found a
+   * repository. Rejects when there is no telling.
+   */
   changedFiles: () => Promise<string[]>;
   /**
    * Resolves with a test for the paths that the ignore files of the vault leave out. The path of
@@ -214,6 +217,8 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
   let running: AbortController | null = null;
   let timer: number | undefined;
   let remembering: number | undefined;
+  /** Whether Git is there to ask about the changed files, as last checked */
+  let repository: Promise<boolean>;
   // What the last search looked for; the fields may have been edited since
   let criteria: SearchCriteria | null = null;
   // The matches that the user took out of the list, by file
@@ -342,13 +347,13 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
       }
       const { pattern } = criteria;
       const { settings } = get();
-      const { alwaysIgnoreCase, maxResults } = settings;
+      const { smartCase, maxResults } = settings;
 
       if (pattern === '') {
         set((state) => ({ status: 'idle', error: null, ...NO_RESULTS, ...nextGeneration(state) }));
         return;
       }
-      const compiled = compileQuery({ ...criteria, smartCase: !alwaysIgnoreCase });
+      const compiled = compileQuery({ ...criteria, smartCase });
       if (!compiled.ok) {
         set((state) => ({
           status: 'idle',
@@ -366,6 +371,18 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
 
       let scope: Scope;
       try {
+        if (criteria.onlyChanged) {
+          const hasRepository = await repository;
+          // A search that started meanwhile has its own criteria by now
+          if (signal.aborted) {
+            return;
+          }
+          // Without Git to ask there is no toggle, so nothing would turn this off again
+          if (!hasRepository) {
+            criteria = { ...criteria, onlyChanged: false };
+            set({ onlyChanged: false });
+          }
+        }
         scope = await resolveScope(criteria, settings);
       } catch (failure) {
         // Searching everywhere instead would list files that the user means to leave alone
@@ -425,8 +442,16 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
       });
     };
 
-    const checkRepository = () =>
-      void host.findRepository().then((canSearchChanged) => set({ canSearchChanged }));
+    const checkRepository = () => {
+      const check = host.findRepository();
+      repository = check;
+      void check.then((canSearchChanged) => {
+        // A check that a later one has replaced answers for a time that is over
+        if (check === repository) {
+          set({ canSearchChanged });
+        }
+      });
+    };
     checkRepository();
 
     return {
@@ -449,7 +474,7 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
         const previous = get().settings;
         set({ settings });
         if (
-          settings.alwaysIgnoreCase !== previous.alwaysIgnoreCase ||
+          settings.smartCase !== previous.smartCase ||
           settings.exclude !== previous.exclude ||
           settings.followObsidian !== previous.followObsidian ||
           settings.maxResults !== previous.maxResults
@@ -631,7 +656,7 @@ export const createSearchStore = (host: SearchHost, settings: Settings, history:
               replacement,
               limitHit: state.limitHit,
             }),
-            action: t.replace,
+            action: replacement === '' ? t.delete : t.replace,
           });
           if (!confirmed) {
             return;

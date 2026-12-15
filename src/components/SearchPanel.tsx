@@ -137,8 +137,7 @@ const Filters: FC = () => {
         label={t.include}
         actions={
           <>
-            {/* Without a repository to ask, the toggle is only there to be turned off */}
-            {(canSearchChanged || onlyChanged) && (
+            {canSearchChanged && (
               <IconButton
                 icon={FileDiff}
                 label={t.onlyChanged}
