@@ -127,6 +127,22 @@ const buildPreview = (line: string, start: number, end: number): Preview => {
 };
 
 /**
+ * Where an offset into `content` lies, by line and column. Unlike the offset, they also hold in an
+ * editor, which keeps no carriage returns.
+ */
+export const positionAt = (content: string, offset: number) => {
+  let line = 0;
+  let lineStart = 0;
+  let lineBreak = content.indexOf('\n');
+  while (lineBreak !== -1 && lineBreak < offset) {
+    line++;
+    lineStart = lineBreak + 1;
+    lineBreak = content.indexOf('\n', lineStart);
+  }
+  return { line, col: offset - lineStart };
+};
+
+/**
  * Finds the matches of `query` in `content`, in document order.
  * Stops after `limit` matches.
  */

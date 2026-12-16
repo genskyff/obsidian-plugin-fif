@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@rstest/core';
 
-import { findMatches } from './matcher';
+import { findMatches, positionAt } from './matcher';
 import { compileQuery, type QueryOptions } from './query';
 
 const search = (
@@ -59,6 +59,19 @@ describe('literal search', () => {
   test('matches a multi-line pattern across LF and CRLF line endings', () => {
     expect(search('a\nb', { pattern: 'a\nb' })).toHaveLength(1);
     expect(search('a\r\nb', { pattern: 'a\nb' })).toHaveLength(1);
+  });
+
+  test('tells where an offset lies by line and column, with LF or CRLF endings', () => {
+    const content = '\nab foo\r\nfoo bar\nx';
+    const at = (offset: number) => positionAt(content, offset);
+
+    expect(at(0)).toEqual({ line: 0, col: 0 });
+    expect([at(4), at(7)]).toEqual([
+      { line: 1, col: 3 },
+      { line: 1, col: 6 },
+    ]);
+    expect(at(9)).toEqual({ line: 2, col: 0 });
+    expect(at(content.length)).toEqual({ line: 3, col: 1 });
   });
 
   test('stops at the limit', () => {

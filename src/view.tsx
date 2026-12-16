@@ -2,6 +2,8 @@ import {
   type App,
   ButtonComponent,
   debounce,
+  type Editor,
+  type EditorRange,
   FileSystemAdapter,
   ItemView,
   MarkdownView,
@@ -22,7 +24,7 @@ import { t } from '@/i18n';
 import { extensionOf, type FileInfo, isHidden } from '@/search/files';
 import { listChangedFiles } from '@/search/git';
 import { compileIgnoreFiles } from '@/search/ignore';
-import type { Match } from '@/search/matcher';
+import { type Match, positionAt } from '@/search/matcher';
 import type { ReplacementPlan } from '@/search/replace';
 import type { Settings } from '@/settings';
 import { SearchStoreContext } from '@/stores/context';
@@ -48,6 +50,12 @@ const OPTION_KEYS = Object.keys(DEFAULT_OPTIONS) as (keyof SearchOptions)[];
 // The searches that follow one another while the user types share one look at the folders
 const LISTING_AGE = 2000;
 
+// The sections that Live Preview draws in place of their text
+const DRAWN_SECTIONS = new Set(['table', 'callout', 'math', 'html']);
+
+// The class of the marks of the find of Obsidian itself: around one, Live Preview shows the text
+const FIND_MARK = 'obsidian-search-match-highlight';
+
 /** The hidden files and folders that a folder holds */
 interface HiddenEntries {
   files: FileInfo[];
@@ -70,6 +78,14 @@ interface CoreSearchRules {
   isSupportedFile?: (file: TFile) => boolean;
 }
 
+/**
+ * The find of Obsidian itself marks its matches with this method, which is not part of the public
+ * API: a version of Obsidian without it leaves a match unmarked where Live Preview hides the text.
+ */
+interface MatchHighlighter {
+  addHighlights?: (ranges: EditorRange[], cls: string, replace: boolean, unfold: boolean) => void;
+}
+
 export class SearchView extends ItemView {
   private readonly store: SearchStore;
   private root: Root | null = null;
@@ -79,6 +95,8 @@ export class SearchView extends ItemView {
   private readonly listings = new Map<string, Promise<HiddenEntries>>();
   /** When the oldest of `listings` was made */
   private listedAt = 0;
+  /** The editors that hold the mark of an opened result */
+  private readonly revealed = new WeakSet<Editor>();
 
   constructor(leaf: WorkspaceLeaf, settings: Settings) {
     super(leaf);
@@ -401,13 +419,21 @@ export class SearchView extends ItemView {
     }
 
     let eState: Record<string, unknown> | undefined;
+    // Where an editor has the match; none for a match that is no longer where it was found
+    let found: EditorRange | undefined;
     if (match) {
       const content = await vault.cachedRead(file);
       // The offsets of a match only hold for the content they were found in
-      eState =
-        content.slice(match.start, match.end) === match.text
-          ? { match: { content, matches: [[match.start, match.end]] } }
-          : { line: match.line };
+      if (content.slice(match.start, match.end) === match.text) {
+        eState = { match: { content, matches: [[match.start, match.end]] } };
+        const at = (offset: number) => {
+          const { line, col } = positionAt(content, offset);
+          return { line, ch: col };
+        };
+        found = { from: at(match.start), to: at(match.end) };
+      } else {
+        eState = { line: match.line };
+      }
     }
 
     const leaf = newTab ? workspace.getLeaf('tab') : (this.findLeaf(path) ?? workspace.getLeaf());
@@ -416,6 +442,47 @@ export class SearchView extends ItemView {
       // Bring the tab to the front, but leave the keyboard focus in the result list
       await workspace.revealLeaf(leaf);
     }
+
+    const { view } = leaf;
+    if (
+      !match ||
+      // A file that Obsidian has no view for goes to its application, and the tab keeps its note
+      !(view instanceof MarkdownView) ||
+      view.file !== file ||
+      // Only Live Preview draws something in place of the text
+      view.getMode() !== 'source' ||
+      view.getState().source
+    ) {
+      return;
+    }
+
+    const editor = view.editor as Editor & MatchHighlighter;
+    // Where Obsidian put its mark: on the match, or on the line of one that is no longer there
+    const range = found ?? {
+      from: { line: match.line, ch: 0 },
+      to: { line: match.line, ch: editor.getLine(match.line).length },
+    };
+    const isDrawn = this.app.metadataCache
+      .getFileCache(file)
+      ?.sections?.some(
+        ({ type, position }) =>
+          DRAWN_SECTIONS.has(type) &&
+          position.start.line <= range.to.line &&
+          range.from.line <= position.end.line,
+      );
+    if (isDrawn) {
+      // The mark of Obsidian goes with the text, and a mark of its find brings the text back
+      editor.addHighlights?.([range], FIND_MARK, true, true);
+      this.revealed.add(editor);
+    } else if (this.revealed.delete(editor)) {
+      // The mark of the result opened before, which Obsidian only takes away on a click in the note
+      editor.addHighlights?.([], FIND_MARK, true, true);
+    } else {
+      return;
+    }
+    // The text is not as high as what is drawn in its place. Obsidian scrolls to a match from its
+    // end to its start, which keeps the start of one too long to show in sight.
+    editor.scrollIntoView({ from: range.to, to: range.from }, true);
   }
 
   private async rewrite(path: string, plan: (content: string) => ReplacementPlan | null) {
