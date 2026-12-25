@@ -12,28 +12,28 @@
     "fix": "oxlint --fix && oxfmt"
   },
   "dependencies": {
-    "ignore": "^7.0.17",
-    "lucide-react": "^1.91.0",
+    "ignore": "^7.0.18",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.3.10",
     "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-tailwindcss": "^2.0.5",
-    "@rsbuild/plugin-type-check": "^1.6.1",
-    "@rstest/adapter-rsbuild": "^0.12.6",
-    "@rstest/core": "^0.12.6",
+    "@rsbuild/plugin-type-check": "^2.0.0",
+    "@rstest/adapter-rsbuild": "^1.0.0",
+    "@rstest/core": "^1.0.0",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
     "obsidian": "^1.16.0",
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
-    "oxlint-tsgolint": "^7.0.2009",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
